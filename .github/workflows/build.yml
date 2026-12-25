@@ -1,6 +1,8 @@
 name: Build Module
 
 on:
+  push:
+  pull_request:
   workflow_dispatch:
     inputs:
       major:
@@ -13,6 +15,9 @@ on:
         description: 'Minor version increment by? (e.g. 1)'
         default: 1
         required: true
+
+permissions:
+  contents: write
 
 jobs:
   build-release:
@@ -27,36 +32,43 @@ jobs:
           cd ./module
           VERSION=$(grep '^version=' module.prop | cut -d'=' -f2)
           VERSION_CODE=$(grep '^versionCode=' module.prop | cut -d'=' -f2)
-          
-          MAJOR="${{ github.event.inputs.major }}"
-          MINOR="${{ github.event.inputs.minor }}"
-          
-          IFS='.' read -r CURRENT_MAJOR CURRENT_MINOR <<< "$VERSION"
-          NEW_MAJOR=$((CURRENT_MAJOR + MAJOR))
-          if [ "$MAJOR" -gt 0 ]; then
-              NEW_MINOR="$MINOR"
-          else
-              NEW_MINOR=$((CURRENT_MINOR + MINOR))
+
+          NEW_VERSION="$VERSION"
+          NEW_VERSIONCODE="$VERSION_CODE"
+
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            MAJOR="${{ github.event.inputs.major }}"
+            MINOR="${{ github.event.inputs.minor }}"
+
+            IFS='.' read -r CURRENT_MAJOR CURRENT_MINOR <<< "$VERSION"
+            NEW_MAJOR=$((CURRENT_MAJOR + MAJOR))
+            if [ "$MAJOR" -gt 0 ]; then
+                NEW_MINOR="$MINOR"
+            else
+                NEW_MINOR=$((CURRENT_MINOR + MINOR))
+            fi
+            NEW_VERSION="$NEW_MAJOR.$NEW_MINOR"
+            NEW_VERSIONCODE=$((VERSION_CODE + 1))
           fi
-          NEW_VERSION="$NEW_MAJOR.$NEW_MINOR"
-          NEW_VERSIONCODE=$((VERSION_CODE + 1))
-          
+
           echo "new_version=$NEW_VERSION" >> "$GITHUB_ENV"
           echo "new_versioncode=$NEW_VERSIONCODE" >> "$GITHUB_ENV"
 
       - name: Update module.prop
+        if: github.event_name == 'workflow_dispatch'
         run: |
           cd ./module
           sed -i "s/^version=.*/version=${{ env.new_version }}/" module.prop
           sed -i "s/^versionCode=.*/versionCode=${{ env.new_versioncode }}/" module.prop
-          
+
           # Update the updateJson URL inside module.prop
           BRANCH_NAME="${GITHUB_REF#refs/heads/}"
           sed -i "s|^updateJson=.*|updateJson=https://raw.githubusercontent.com/${{ github.repository }}/${BRANCH_NAME}/update.json|g" module.prop
-          
+
           cat module.prop
 
       - name: Commit updated module.prop
+        if: github.event_name == 'workflow_dispatch'
         run: |
           cd ./module
           git config --local user.email "action@github.com"
@@ -64,7 +76,7 @@ jobs:
           git add module.prop
           git commit -m "Bump version to ${{ env.new_version }} (${{ env.new_versioncode }})"
           git push origin HEAD:${{ github.ref_name }}
-          
+
           cd ..
           git tag v${{ env.new_version }}
           git push origin v${{ env.new_version }}
@@ -83,6 +95,7 @@ jobs:
 
       - name: Create Release
         id: create_release
+        if: github.event_name == 'workflow_dispatch'
         uses: actions/create-release@v1
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -93,6 +106,7 @@ jobs:
           prerelease: ${{ github.ref == 'refs/heads/main' && 'false' || 'true' }}
 
       - name: Upload Release Asset
+        if: github.event_name == 'workflow_dispatch'
         uses: actions/upload-release-asset@v1
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

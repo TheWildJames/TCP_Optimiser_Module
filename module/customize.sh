@@ -1,5 +1,10 @@
 #!/system/bin/sh
 
+# Ask KernelSU to apply the module immediately after install; the hot run
+# script applies our TCP settings without waiting for a reboot.
+export MODULE_HOT_INSTALL_REQUEST=true
+export MODULE_HOT_RUN_SCRIPT=hotinstall.sh
+
 ui_print " [+] Starting module customization..."
 
 # Detect congestion algorithm
@@ -122,9 +127,17 @@ if check_exists_anywhere "initcwnd"; then
     fi
 fi
 
+# Preserve runtime flags and captured boot defaults across updates
+for runtime_file in reset_to_default fullscreen .default_cc .default_qdisc; do
+    if [ -f "$MODULE_PATH/$runtime_file" ]; then
+        cp "$MODULE_PATH/$runtime_file" "$MODPATH/$runtime_file"
+        ui_print " [+] Copied from $MODULE_PATH to $MODPATH: $runtime_file"
+    fi
+done
+
 cp "$MODPATH/module.prop" "$MODPATH/module.prop.bak"
 
-chmod +x "$MODPATH/bin/tc"
+chmod +x "$MODPATH/bin/tc" "$MODPATH/hotinstall.sh"
 
 mkdir -p /data/adb/post-fs-data.d
 cat << 'EOF' > /data/adb/post-fs-data.d/tcp_optimiser.sh

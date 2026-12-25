@@ -403,6 +403,17 @@ echo 1 > /proc/sys/net/ipv4/tcp_plb_enabled 2>/dev/null
 echo 2 > /proc/sys/net/ipv4/tcp_plb_idle_retransmit_rounds 2>/dev/null
 echo 3 > /proc/sys/net/ipv4/tcp_plb_retransmit_threshold 2>/dev/null
 
+# One-shot apply for KernelSU hot install (no daemon or boot wait)
+if [ "$1" = "--hot" ]; then
+	iface=$(get_active_iface)
+	case "$iface" in
+		wlan*|tun*) apply_wifi_settings "$iface" ;;
+		*rmnet*|*ccmni*) apply_cellular_settings "$iface" ;;
+		*) log_print "[HOT INSTALL] No active interface, settings will apply on next boot" ;;
+	esac
+	exit 0
+fi
+
 last_mode=""
 change_time=0
 vowifi_pending=0

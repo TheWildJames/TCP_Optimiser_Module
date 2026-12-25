@@ -181,7 +181,7 @@ export async function initConfigure() {
 	const cellularQdisc = document.getElementById('cellular-qdisc');
 	const killConnections = document.getElementById('kill-connections');
 	const initcwndInitrwnd = document.getElementById('initcwnd-initrwnd');
-	const resetToDefault = document.getElementById('reset-to-default');
+	const resetDefaultBtn = document.getElementById('reset-to-default');
 	const applyBtn = document.getElementById('apply');
 	const forceApplyBtn = document.getElementById('force-apply');
 	
@@ -196,9 +196,6 @@ export async function initConfigure() {
 	
 	if(router_state.settingsPageParams.initcwndInitrwnd == null)
 		router_state.settingsPageParams.initcwndInitrwnd = await fetchIsConfigFile("initcwnd_initrwnd");
-
-	if(router_state.settingsPageParams.resetToDefault == null)
-		router_state.settingsPageParams.resetToDefault = await fetchIsConfigFile("reset_to_default");
 	
 	await populateDropdown(wifiAlgo, router_state.available_algorithms, "wlan", "algo");
 	await populateDropdown(wifiQdisc, router_state.available_qdiscs, "wlan", "qdisc");
@@ -206,13 +203,6 @@ export async function initConfigure() {
 	await populateDropdown(cellularQdisc, router_state.available_qdiscs, "rmnet_data", "qdisc");
 	killConnections.checked =  router_state.settingsPageParams.killConnections;
 	initcwndInitrwnd.checked = router_state.settingsPageParams.initcwndInitrwnd;
-	resetToDefault.checked = router_state.settingsPageParams.resetToDefault;
-
-	const setDropdownsDisabled = (disabled) => {
-		[wifiAlgo, wifiQdisc, cellularAlgo, cellularQdisc].forEach(el => el.disabled = disabled);
-	};
-	setDropdownsDisabled(resetToDefault.checked);
-	resetToDefault.addEventListener('change', () => setDropdownsDisabled(resetToDefault.checked));
 
 	async function applySettings() {
 		const settings = {
@@ -222,7 +212,6 @@ export async function initConfigure() {
 			cellularQdisc: cellularQdisc.value,
 			killOnChange: killConnections.checked,
 			setInitcwndInitrwndOnChange: initcwndInitrwnd.checked,
-			resetToDefault: resetToDefault.checked,
 		};
 		
 		try
@@ -241,9 +230,6 @@ export async function initConfigure() {
 			if(settings.setInitcwndInitrwndOnChange)
 				await exec(`touch ${router_state.moduleInformation.moduleDir}/initcwnd_initrwnd && chmod 644 ${router_state.moduleInformation.moduleDir}/initcwnd_initrwnd`);
 
-			if(settings.resetToDefault)
-				await exec(`touch ${router_state.moduleInformation.moduleDir}/reset_to_default && chmod 644 ${router_state.moduleInformation.moduleDir}/reset_to_default`);
-
 			console.log('Applied settings:', settings);
 			
 			router_state.settingsPageParams.wifiAlgo = settings.wifiAlgorithm;
@@ -252,9 +238,8 @@ export async function initConfigure() {
 			router_state.settingsPageParams.rmnetQdisc = settings.cellularQdisc;
 			router_state.settingsPageParams.killConnections = settings.killOnChange;
 			router_state.settingsPageParams.initcwndInitrwnd = settings.setInitcwndInitrwndOnChange;
-			router_state.settingsPageParams.resetToDefault = settings.resetToDefault;
 			toast("Settings Applied Successfully!");
-			addLog(`Applying settings: WiFi=${settings.wifiAlgorithm}, WiFi_qdisc=${settings.wifiQdisc}, Cellular=${settings.cellularAlgorithm}, Cellular_qdisc=${settings.cellularQdisc}, Kill=${settings.killOnChange}, initcwnd_initrwnd=${settings.setInitcwndInitrwndOnChange}, reset_to_default=${settings.resetToDefault}`);
+			addLog(`Applying settings: WiFi=${settings.wifiAlgorithm}, WiFi_qdisc=${settings.wifiQdisc}, Cellular=${settings.cellularAlgorithm}, Cellular_qdisc=${settings.cellularQdisc}, Kill=${settings.killOnChange}, initcwnd_initrwnd=${settings.setInitcwndInitrwndOnChange}`);
 			return 0;
 		} catch (error) {
 			console.error('Error applying settings:', error);
@@ -262,6 +247,22 @@ export async function initConfigure() {
 			return 1;
 		}
 	}
+
+	resetDefaultBtn.addEventListener('click', async () => {
+		try {
+			const moduleDir = router_state.moduleInformation.moduleDir;
+			await exec(`touch ${moduleDir}/reset_to_default && chmod 644 ${moduleDir}/reset_to_default`);
+			const { errno: output } = await exec(`touch ${moduleDir}/force_apply && chmod 644 ${moduleDir}/force_apply`);
+			if(output == 0)
+			{
+				toast("Resetting to system defaults within 5s!");
+				addLog("Reset to system defaults requested");
+			}
+		} catch (error) {
+			console.error('Error resetting to system defaults:', error);
+			toast("Error resetting to system defaults.");
+		}
+	});
 
 	applyBtn.addEventListener('click', async () => {
 		var res = await applySettings();

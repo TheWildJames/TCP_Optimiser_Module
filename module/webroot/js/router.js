@@ -1,6 +1,7 @@
 import { updateModuleInformation, fetchIsConfigFile } from './common.js';
 import { updateModuleStatus, initHome, updateHomeUI } from './home.js';
 import { initLogs } from './logs.js';
+import { initConfigure } from './configure.js';
 import { initSettings } from './settings.js';
 import { addLog, read_log_file, updateLogsUI } from './logs.js';
 import { fullScreen, exec } from './kernelsu.js';
@@ -99,10 +100,10 @@ const realtimeUpdater = async () => {
 document.addEventListener('DOMContentLoaded', async () => {
 	const navLinks = document.querySelectorAll('.footer-nav .nav-item');
 
-	// Only enter fullscreen when the toggle is enabled (default off keeps system bars visible)
-	let fullScreenEnabled = false;
+	// Full Screen Mode defaults to on; fullscreen_off keeps the system bars visible
+	let fullScreenEnabled = true;
 	try {
-		const { stdout: fsFlag } = await exec(`[ -f /data/adb/modules/tcp_optimiser/fullscreen ] && echo 1 || echo 0`);
+		const { stdout: fsFlag } = await exec(`[ -f /data/adb/modules/tcp_optimiser/fullscreen_off ] && echo 0 || echo 1`);
 		fullScreenEnabled = fsFlag.trim() === '1';
 	} catch (error) {
 		console.error('Error reading fullscreen setting:', error);
@@ -137,6 +138,9 @@ document.addEventListener('DOMContentLoaded', async () => {
 						switch (pageName) {
 							case 'home':
 								module.initHome();
+								break;
+							case 'configure':
+								module.initConfigure();
 								break;
 							case 'settings':
 								module.initSettings();

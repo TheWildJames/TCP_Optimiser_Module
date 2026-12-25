@@ -128,7 +128,7 @@ if check_exists_anywhere "initcwnd"; then
 fi
 
 # Preserve runtime flags and captured boot defaults across updates
-for runtime_file in reset_to_default fullscreen .default_cc .default_qdisc; do
+for runtime_file in reset_to_default fullscreen fullscreen_off .default_cc .default_qdisc; do
     if [ -f "$MODULE_PATH/$runtime_file" ]; then
         cp "$MODULE_PATH/$runtime_file" "$MODPATH/$runtime_file"
         ui_print " [+] Copied from $MODULE_PATH to $MODPATH: $runtime_file"

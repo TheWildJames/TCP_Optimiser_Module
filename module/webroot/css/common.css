@@ -7,6 +7,10 @@
   --border-radius: 12px;
   --spacing: 16px;
   --footer-height: 60px;
+  --safe-top: var(--window-inset-top, var(--safe-area-inset-top, 0px));
+  --safe-bottom: var(--window-inset-bottom, var(--safe-area-inset-bottom, 0px));
+  --safe-left: var(--window-inset-left, var(--safe-area-inset-left, 0px));
+  --safe-right: var(--window-inset-right, var(--safe-area-inset-right, 0px));
 }
 
 * {
@@ -22,8 +26,10 @@ body {
   min-height: 100vh;
   position: relative;
   padding: var(--spacing);
-  padding-top: var(--window-inset-top);
-  padding-bottom: var(--window-inset-bottom);
+  padding-top: calc(var(--spacing) + var(--safe-top));
+  padding-bottom: calc(var(--spacing) + var(--footer-height) + var(--safe-bottom));
+  padding-left: calc(var(--spacing) + var(--safe-left));
+  padding-right: calc(var(--spacing) + var(--safe-right));
 }
 
 .container {
@@ -55,7 +61,8 @@ body {
   bottom: 0;
   left: 0;
   right: 0;
-  height: var(--footer-height);
+  height: calc(var(--footer-height) + var(--safe-bottom));
+  padding-bottom: var(--safe-bottom);
   background-color: var(--card-bg);
   display: flex;
   justify-content: space-around;

@@ -82,6 +82,7 @@ jobs:
           git push origin v${{ env.new_version }}
 
       - name: Create module zip
+        if: github.event_name == 'workflow_dispatch'
         run: |
           cd ./module
           MODULE_NAME="TCP_Optimiser-${{ env.new_version }}-${{ env.new_versioncode }}"
@@ -90,8 +91,8 @@ jobs:
       - name: Upload Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: module-zip
-          path: "*.zip"
+          name: TCP_Optimiser-${{ env.new_version }}-${{ env.new_versioncode }}
+          path: module
 
       - name: Create Release
         id: create_release

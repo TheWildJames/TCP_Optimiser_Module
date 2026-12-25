@@ -25,6 +25,8 @@ const router_state = {
 		rmnetQdisc: null,
 		killConnections: null,
 		initcwndInitrwnd: null,
+		defaultAlgorithm: null,
+		defaultQdisc: null,
 		fullScreen: null,
 	},
 	logsList: [],

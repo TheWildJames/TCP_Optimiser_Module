@@ -94,7 +94,10 @@ async function populateDropdown(dropdown, options, prefix, type) {
   
 	options.forEach(option => {
 		const optionElement = document.createElement('option');
-		optionElement.textContent = optionElement.value = option;
+		const isDefault = (type === "algo" && option === router_state.settingsPageParams.defaultAlgorithm) ||
+			(type === "qdisc" && option === router_state.settingsPageParams.defaultQdisc);
+		optionElement.textContent = isDefault ? `${option} (default)` : option;
+		optionElement.value = option;
 		dropdown.appendChild(optionElement);
 		valueExists = (value == option) ? true: valueExists;
 	});
@@ -196,6 +199,18 @@ export async function initConfigure() {
 	
 	if(router_state.settingsPageParams.initcwndInitrwnd == null)
 		router_state.settingsPageParams.initcwndInitrwnd = await fetchIsConfigFile("initcwnd_initrwnd");
+
+	if(router_state.settingsPageParams.defaultAlgorithm == null)
+	{
+		const { stdout: defaultAlgo } = await exec(`cat ${router_state.moduleInformation.moduleDir}/.default_cc 2>/dev/null`);
+		router_state.settingsPageParams.defaultAlgorithm = defaultAlgo.trim();
+	}
+
+	if(router_state.settingsPageParams.defaultQdisc == null)
+	{
+		const { stdout: defaultQdisc } = await exec(`cat ${router_state.moduleInformation.moduleDir}/.default_qdisc 2>/dev/null`);
+		router_state.settingsPageParams.defaultQdisc = defaultQdisc.trim();
+	}
 	
 	await populateDropdown(wifiAlgo, router_state.available_algorithms, "wlan", "algo");
 	await populateDropdown(wifiQdisc, router_state.available_qdiscs, "wlan", "qdisc");

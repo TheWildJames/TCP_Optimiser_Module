@@ -1,4 +1,4 @@
-import { exec, toast, moduleInfo } from './kernelsu.js';
+import { exec, toast, moduleInfo, fullScreen } from './kernelsu.js';
 import router_state from './router.js';
 import { addLog } from './logs.js';
 
@@ -142,6 +142,12 @@ export async function fetchIsConfigFile (file_name) {
 		return false;
 	}
 };
+
+export function applyFullScreenMode (enabled) {
+	document.body.classList.toggle('fullscreen', enabled);
+	document.body.classList.toggle('windowed', !enabled);
+	fullScreen(enabled);
+}
 
 export function formatLocalDateTime(date = new Date()) {
   const pad = (n) => n.toString().padStart(2, '0');

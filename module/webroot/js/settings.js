@@ -1,7 +1,7 @@
-import { exec, toast, fullScreen } from './kernelsu.js';
+import { exec, toast } from './kernelsu.js';
 import router_state from './router.js';
 import { addLog } from './logs.js';
-import { fetchIsConfigFile } from './common.js';
+import { fetchIsConfigFile, applyFullScreenMode } from './common.js';
 
 const FULLSCREEN_OFF_FILE = "fullscreen_off";
 
@@ -22,7 +22,7 @@ export async function initSettings() {
 			if (!enabled)
 				await exec(`touch ${moduleDir}/${FULLSCREEN_OFF_FILE} && chmod 644 ${moduleDir}/${FULLSCREEN_OFF_FILE}`);
 
-			fullScreen(enabled);
+			applyFullScreenMode(enabled);
 			router_state.settingsPageParams.fullScreen = enabled;
 			toast(enabled ? "Full Screen Mode enabled" : "Full Screen Mode disabled");
 			addLog(`Full Screen Mode ${enabled ? "enabled" : "disabled"}`);

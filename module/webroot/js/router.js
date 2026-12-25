@@ -1,10 +1,10 @@
-import { updateModuleInformation, fetchIsConfigFile } from './common.js';
+import { updateModuleInformation, fetchIsConfigFile, applyFullScreenMode } from './common.js';
 import { updateModuleStatus, initHome, updateHomeUI } from './home.js';
 import { initLogs } from './logs.js';
 import { initConfigure } from './configure.js';
 import { initSettings } from './settings.js';
 import { addLog, read_log_file, updateLogsUI } from './logs.js';
-import { fullScreen, exec } from './kernelsu.js';
+import { exec } from './kernelsu.js';
 
 const router_state = {
 	moduleInformation: null,
@@ -107,7 +107,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 	} catch (error) {
 		console.error('Error reading fullscreen setting:', error);
 	}
-	fullScreen(fullScreenEnabled);
+	applyFullScreenMode(fullScreenEnabled);
 
 	function loadPage(pageName) {
 		return new Promise(async (resolve, reject) => {

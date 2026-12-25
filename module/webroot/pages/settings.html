@@ -1,6 +1,6 @@
 <div class="card settings">
   <div class="card-header">
-	<h3>Settings</h3>
+	<h3>Configure</h3>
   </div>
   
   <div class="collapsible-group">
@@ -60,8 +60,24 @@
 		  <span class="slider"></span>
 		</label>
 	  </div>
+
+	  <div class="setting-group toggle-container">
+		<label id="reset-to-default-label" for="reset-to-default">Reset to System Default (CC &amp; QDISC)</label>
+		<label class="toggle">
+		  <input type="checkbox" id="reset-to-default">
+		  <span class="slider"></span>
+		</label>
+	  </div>
 	</div>
   </div>
+
+	<div class="setting-group toggle-container">
+		<label id="fullscreen-toggle-label" for="fullscreen-toggle">Full Screen Mode</label>
+		<label class="toggle">
+		  <input type="checkbox" id="fullscreen-toggle">
+		  <span class="slider"></span>
+		</label>
+	</div>
   
 	<div class="setting-group toggle-container">
 		<button id="apply" class="apply-btn">Apply</button>

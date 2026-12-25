@@ -9,6 +9,12 @@ VOWIFI_CONNECT_TIME=20
 # Get the list of available congestion control algorithms
 congestion_algorithms=$(cat /proc/sys/net/ipv4/tcp_available_congestion_control)
 
+# Defaults captured at boot before the module changed anything
+DEFAULT_CC=$(cat "$MODPATH/.default_cc" 2>/dev/null)
+[ -z "$DEFAULT_CC" ] && DEFAULT_CC="cubic"
+DEFAULT_QDISC=$(cat "$MODPATH/.default_qdisc" 2>/dev/null)
+[ -z "$DEFAULT_QDISC" ] && DEFAULT_QDISC="pfifo_fast"
+
 CURRENT_ALGO=""
 CURRENT_QDISC=""
 
@@ -204,6 +210,12 @@ extract_qdisc_from_path() {
 apply_wifi_settings() {
 	local iface="$1"
 	local applied=0
+	if [ -f "$MODPATH/reset_to_default" ]; then
+		set_congestion "$DEFAULT_CC" "Wi-Fi"
+		set_qdisc "$iface" "$DEFAULT_QDISC" "Wi-Fi"
+		set_max_initcwnd_initrwnd "$iface"
+		return 0
+	fi
 	freq=$(get_wifi_freq "$iface")
 	log_print "Wi-Fi band detected: ${freq} MHz"
 	if [ -n "$freq" ]; then
@@ -241,6 +253,12 @@ apply_wifi_settings() {
 apply_cellular_settings() {
 	local iface="$1"
 	local applied=0
+	if [ -f "$MODPATH/reset_to_default" ]; then
+		set_congestion "$DEFAULT_CC" "Cellular"
+		set_qdisc "$iface" "$DEFAULT_QDISC" "Cellular"
+		set_max_initcwnd_initrwnd "$iface"
+		return 0
+	fi
 	
 	set_tcp_pacing 120 200
 	
@@ -269,7 +287,9 @@ run_qdisc_watchdog() {
 	local sleep_interval="${3:-15}"
 	local target_qdisc=""
 
-	if [ "$mode" = "Wi-Fi" ]; then
+	if [ -f "$MODPATH/reset_to_default" ]; then
+		target_qdisc="$DEFAULT_QDISC"
+	elif [ "$mode" = "Wi-Fi" ]; then
 		for algo in $congestion_algorithms; do
 			for filepath in "$MODPATH/wlan_${algo}_"*; do
 				if [ -f "$filepath" ]; then

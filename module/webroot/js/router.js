@@ -3,7 +3,7 @@ import { updateModuleStatus, initHome, updateHomeUI } from './home.js';
 import { initLogs } from './logs.js';
 import { initSettings } from './settings.js';
 import { addLog, read_log_file, updateLogsUI } from './logs.js';
-import { fullScreen } from './kernelsu.js';
+import { fullScreen, exec } from './kernelsu.js';
 
 const router_state = {
 	moduleInformation: null,
@@ -24,6 +24,8 @@ const router_state = {
 		rmnetQdisc: null,
 		killConnections: null,
 		initcwndInitrwnd: null,
+		resetToDefault: null,
+		fullScreen: null,
 	},
 	logsList: [],
 	available_algorithms: [],
@@ -96,7 +98,16 @@ const realtimeUpdater = async () => {
 
 document.addEventListener('DOMContentLoaded', async () => {
 	const navLinks = document.querySelectorAll('.footer-nav .nav-item');
-	fullScreen(true);
+
+	// Only enter fullscreen when the toggle is enabled (default off keeps system bars visible)
+	let fullScreenEnabled = false;
+	try {
+		const { stdout: fsFlag } = await exec(`[ -f /data/adb/modules/tcp_optimiser/fullscreen ] && echo 1 || echo 0`);
+		fullScreenEnabled = fsFlag.trim() === '1';
+	} catch (error) {
+		console.error('Error reading fullscreen setting:', error);
+	}
+	fullScreen(fullScreenEnabled);
 
 	function loadPage(pageName) {
 		return new Promise(async (resolve, reject) => {

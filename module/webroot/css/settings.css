@@ -14,8 +14,13 @@
   flex: 1;
 }
 
-#kill-connections-label, #initcwnd-initrwnd-label {
+#kill-connections-label, #initcwnd-initrwnd-label, #reset-to-default-label, #fullscreen-toggle-label {
   color: var(--text-secondary);
+}
+
+.dropdown:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 .dropdown {

@@ -1,10 +1,23 @@
 #!/system/bin/sh
 
+MODPATH="${0%/*}"
+
+# Capture system defaults before the module changes anything
+DEFAULT_CC="$(cat /proc/sys/net/ipv4/tcp_congestion_control 2>/dev/null)"
+[ -z "$DEFAULT_CC" ] && DEFAULT_CC="cubic"
+echo "$DEFAULT_CC" > "$MODPATH/.default_cc"
+
+DEFAULT_QDISC="$(cat /proc/sys/net/core/default_qdisc 2>/dev/null)"
+[ -z "$DEFAULT_QDISC" ] && DEFAULT_QDISC="pfifo_fast"
+echo "$DEFAULT_QDISC" > "$MODPATH/.default_qdisc"
+
 sleep 2
 
 AVAIL_CC="$(cat /proc/sys/net/ipv4/tcp_available_congestion_control)"
+if [ -f "$MODPATH/reset_to_default" ]; then
+	CONG="$DEFAULT_CC"
 # Check if BBR3 is available
-if echo "$AVAIL_CC" | grep -qw bbr3; then
+elif echo "$AVAIL_CC" | grep -qw bbr3; then
     CONG="bbr3"
 # Check if BBR is available
 elif echo "$AVAIL_CC" | grep -qw bbr; then
@@ -22,7 +35,11 @@ fi
 
 # IPv4 TCP optimizations
 echo 1 > /proc/sys/net/ipv4/tcp_ecn 2>/dev/null
-echo "fq_codel" > /proc/sys/net/core/default_qdisc 2>/dev/null
+if [ -f "$MODPATH/reset_to_default" ]; then
+	echo "$DEFAULT_QDISC" > /proc/sys/net/core/default_qdisc 2>/dev/null
+else
+	echo "fq_codel" > /proc/sys/net/core/default_qdisc 2>/dev/null
+fi
 echo 120 > /proc/sys/net/ipv4/tcp_pacing_ca_ratio 2>/dev/null
 echo 180 > /proc/sys/net/ipv4/tcp_pacing_ss_ratio 2>/dev/null
 echo 1 > /proc/sys/net/ipv4/tcp_window_scaling 2>/dev/null
